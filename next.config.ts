@@ -23,11 +23,18 @@ const nextConfig: NextConfig = {
   ],
   async redirects() {
     return redirectsNeeded.redirects.map(
-      (redirect: { oldPath: string; newPath: string }) => ({
-        source: redirect.oldPath,
-        destination: redirect.newPath,
-        permanent: true,
-      }),
+      (redirect: { oldPath: string; newPath: string; statusCode?: number }) =>
+        redirect.statusCode
+          ? {
+              source: redirect.oldPath,
+              destination: redirect.newPath,
+              statusCode: redirect.statusCode,
+            }
+          : {
+              source: redirect.oldPath,
+              destination: redirect.newPath,
+              permanent: true,
+            },
     );
   },
 };
