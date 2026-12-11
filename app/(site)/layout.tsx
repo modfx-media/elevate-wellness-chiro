@@ -43,6 +43,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} ${inter.variable} h-full antialiased`}
     >
       <head>
+        <meta
+          name="business-profile-verification"
+          content="SESocsJru-F0-4iZr_Nm4nTwVBDYIIDbivRdN-yumlY"
+        />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-Z9J49J07HS"
           strategy="afterInteractive"
