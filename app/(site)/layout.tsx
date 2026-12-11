@@ -45,7 +45,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <head>
         <meta
           name="business-profile-verification"
-          content="SESocsJru-F0-4iZr_Nm4nTwVBDYIIDbivRdN-yumlY"
+          content="Q02rodYYwkJdIWqyYdOIKDNdJxj4Rl2fqYiTHG9fYGM"
         />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-Z9J49J07HS"
