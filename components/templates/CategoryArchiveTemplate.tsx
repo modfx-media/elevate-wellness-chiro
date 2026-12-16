@@ -14,7 +14,7 @@ import { locations } from "@/components/site/footer-data";
 import { mergePublishedBlogPosts } from "@/lib/cms/blog-posts";
 import { queryPublishedBlogPosts } from "@/lib/cms/query";
 import { withCMS } from "@/lib/cms/safe";
-import { formatPublishDate, publishCalendarDay, publishSortTime } from "@/lib/cms/publish-date";
+import { publishSortTime } from "@/lib/cms/publish-date";
 
 const PRACTICE_NAME = "Elevate Wellness Chiropractic";
 const BLOG_HUB_SLUG = "blog";
@@ -185,14 +185,6 @@ function PostCard({ post, index }: { post: SiteInventoryPage; index: number }) {
           </div>
         ) : null}
         <div className="flex flex-1 flex-col gap-3 p-6">
-          {post.publishDate ? (
-            <time
-              className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-700"
-              dateTime={publishCalendarDay(post.publishDate)}
-            >
-              {formatPublishDate(post.publishDate, "short")}
-            </time>
-          ) : null}
           <h2 className="font-display text-xl font-bold leading-snug text-navy-900 group-hover:text-primary-700">
             {title}
           </h2>

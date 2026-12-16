@@ -20,7 +20,6 @@ import { getBlogPostsSortedByDate } from "@/lib/site-content";
 import { mergePublishedBlogPosts } from "@/lib/cms/blog-posts";
 import { queryPublishedBlogPosts } from "@/lib/cms/query";
 import { withCMS } from "@/lib/cms/safe";
-import { formatPublishDate } from "@/lib/cms/publish-date";
 import {
   hero,
   trustBadges,
@@ -51,10 +50,6 @@ function SectionEyebrow({ label }: { label: string }) {
       <span aria-hidden className="h-px w-10 bg-primary-500/60" />
     </div>
   );
-}
-
-function formatBlogDate(value: string): string {
-  return formatPublishDate(value, "short");
 }
 
 export async function HomepageTemplate({
@@ -388,20 +383,10 @@ export async function HomepageTemplate({
                       sizes="(min-width: 768px) 25vw, 100vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-110"
                     />
-                    {post.publishDate ? (
-                      <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-wide text-navy-900 backdrop-blur-sm">
-                        {formatBlogDate(post.publishDate)}
-                      </span>
-                    ) : null}
                   </div>
                 ) : null}
                 <div className="flex flex-1 flex-col p-6">
-                  {!post.image && post.publishDate ? (
-                    <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-navy-900">
-                      {formatBlogDate(post.publishDate)}
-                    </span>
-                  ) : null}
-                  <h3 className={`font-display text-base font-semibold leading-snug text-ink-900 transition-colors group-hover:text-accent${!post.image && post.publishDate ? " mt-2" : ""}`}>
+                  <h3 className="font-display text-base font-semibold leading-snug text-ink-900 transition-colors group-hover:text-accent">
                     {post.title}
                   </h3>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-700">{post.excerpt}</p>

@@ -15,7 +15,7 @@ import { BOOKING_URL } from "@/components/site/nav-data";
 import { locations } from "@/components/site/footer-data";
 import { ArticleRichText } from "@/components/cms/ArticleRichText";
 import { hasRichText } from "@/lib/cms/rich-text";
-import { formatPublishDate, publishCalendarDay, publishSortTime } from "@/lib/cms/publish-date";
+import { publishCalendarDay, publishSortTime } from "@/lib/cms/publish-date";
 
 const PRACTICE_NAME = "Elevate Wellness Chiropractic";
 
@@ -53,8 +53,6 @@ export function BlogPostTemplate({
 
       <HeroBand
         title={displayTitle}
-        publishDate={page.publishDate ?? null}
-        lastModified={page.lastModified}
         excerpt={page.openGraph?.description ?? page.metaDescription}
         author={author}
         category={category}
@@ -75,8 +73,6 @@ export function BlogPostTemplate({
 
       <PostFooter
         author={author}
-        publishDate={page.publishDate ?? null}
-        lastModified={page.lastModified}
         phone={bountiful.phone}
         telHref={bountiful.telHref}
       />
@@ -127,15 +123,11 @@ function deriveCategoryForPost(
 
 function HeroBand({
   title,
-  publishDate,
-  lastModified,
   excerpt,
   author,
   category,
 }: {
   title: string;
-  publishDate: string | null;
-  lastModified: string;
   excerpt: string;
   author: { name: string; avatar?: string } | null;
   category: { slug: string; label: string } | null;
@@ -218,12 +210,6 @@ function HeroBand({
               ) : null}
               <span className="font-medium text-white">By {author.name}</span>
             </div>
-          ) : null}
-          {publishDate ? (
-            <time dateTime={publishCalendarDay(publishDate)}>{formatPublishDate(publishDate, "long")}</time>
-          ) : null}
-          {shownUpdate(publishDate, lastModified) ? (
-            <span className="text-white/50">Updated {formatPublishDate(lastModified, "short")}</span>
           ) : null}
         </div>
       </div>
@@ -378,14 +364,10 @@ function InlineFigure({ image }: { image: InventoryImage }) {
 
 function PostFooter({
   author,
-  publishDate,
-  lastModified,
   phone,
   telHref,
 }: {
   author: { name: string; avatar?: string } | null;
-  publishDate: string | null;
-  lastModified: string;
   phone: string;
   telHref: string;
 }) {
@@ -413,12 +395,6 @@ function PostFooter({
               ) : null}
               <div className="text-sm">
                 <p className="font-semibold text-navy-900">Written by {author.name}</p>
-                <p className="mt-1 text-ink-700">
-                  {publishDate ? `Published ${formatPublishDate(publishDate, "short")}` : null}
-                  {shownUpdate(publishDate, lastModified)
-                    ? ` · Updated ${formatPublishDate(lastModified, "short")}`
-                    : null}
-                </p>
               </div>
             </div>
           </div>
@@ -511,11 +487,6 @@ function RecentCard({ post }: { post: SiteInventoryPage }) {
           </div>
         ) : null}
         <div className="flex flex-1 flex-col gap-3 p-5">
-          {post.publishDate ? (
-            <time className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-700" dateTime={publishCalendarDay(post.publishDate)}>
-              {formatPublishDate(post.publishDate, "short")}
-            </time>
-          ) : null}
           <h3 className="font-display text-lg font-bold leading-snug text-navy-900 group-hover:text-primary-700">
             {title}
           </h3>
@@ -523,15 +494,6 @@ function RecentCard({ post }: { post: SiteInventoryPage }) {
       </Link>
     </li>
   );
-}
-
-// ─── Formatting ─────────────────────────────────────────────────────────────
-
-function shownUpdate(publishDate: string | null, lastModified: string): boolean {
-  if (!lastModified) return false;
-  const published = publishDate ? publishCalendarDay(publishDate) : "";
-  const modified = publishCalendarDay(lastModified);
-  return Boolean(modified && modified !== published);
 }
 
 // ─── JSON-LD ────────────────────────────────────────────────────────────────
