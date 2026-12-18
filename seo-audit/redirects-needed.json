@@ -17,6 +17,9 @@
     { "oldPath": "/auto-accidents-bountiful-ut/page/:n", "newPath": "/auto-accidents-bountiful-ut/" },
     { "oldPath": "/sports-therapy-bountiful-ut/page/:n", "newPath": "/sports-therapy-bountiful-ut/" },
     { "oldPath": "/author/:slug/page/:n", "newPath": "/author/:slug/" },
-    { "oldPath": "/tag/:slug", "newPath": "/blog/" }
+    { "oldPath": "/tag/:slug", "newPath": "/blog/" },
+    { "oldPath": "/signs-of-hip-alignment/", "newPath": "/signs-of-hip-misalignment/", "statusCode": 301 },
+    { "oldPath": "/local-runners-sports-injury-chiropractors/", "newPath": "/what-local-runners-should-know-about-sports-injury-chiropractors/", "statusCode": 301 },
+    { "oldPath": "/chiropractic-adjustments-myths/", "newPath": "/myths-about-chiropractic-care/", "statusCode": 301 }
   ]
 }

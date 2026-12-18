@@ -18,7 +18,9 @@ function localBusiness(
   return {
     "@context": "https://schema.org",
     "@type": "MedicalBusiness",
-    name: "Elevate Wellness Chiropractic",
+    // Stable per-location identifier so each office is one distinct entity.
+    "@id": `${SITE_URL}/#${location.address.addressLocality.toLowerCase()}-office`,
+    name: location.name,
     url: SITE_URL,
     telephone: location.phone,
     address: {

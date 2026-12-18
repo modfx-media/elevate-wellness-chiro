@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getFlatPageBySlug, getFlatPages } from "@/lib/site-content";
 import { buildMetadata } from "@/lib/site-metadata";
-import { buildPseoMetadata, getPseoPageBySlug, pseoPages } from "@/lib/pseo-pages";
+import { buildPseoMetadata, getPseoPageBySlug, isPseoMatrixPath, pseoPages, PSEO_MATRIX_NOINDEX } from "@/lib/pseo-pages";
 import { renderFlatPageTemplate } from "@/components/templates";
 import { PseoLocationTemplate } from "@/components/templates/PseoLocationTemplate";
 import { CMSRoute } from "@/components/cms/CMSRoute";
@@ -33,7 +33,14 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
         };
       })();
 
-  return cmsMetadata(`/${slug}`, fallback);
+  const metadata = await cmsMetadata(`/${slug}`, fallback);
+
+  // Generated service×city pages: noindex, follow (head metadata only, nothing visible changes).
+  // A designed inventory page with the same slug is rendered by the route, so it keeps its own robots.
+  if (PSEO_MATRIX_NOINDEX && !page && isPseoMatrixPath(slug)) {
+    return { ...metadata, robots: { index: false, follow: true } };
+  }
+  return metadata;
 }
 
 export default async function FlatPage(props: PageProps<"/[slug]">) {

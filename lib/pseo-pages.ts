@@ -23,6 +23,21 @@ export const pseoPages: PseoPage[] = pseoTopics.flatMap((topic) =>
 
 const pagesBySlug = new Map(pseoPages.map((page) => [page.slug, page]));
 
+/**
+ * Recovery decision (Dec 2026): the generated service×city matrix is near-duplicate
+ * (measured mean 5-gram Jaccard 0.495 between pages). Those URLs stay live (200) but
+ * are served with robots "noindex, follow" and are left out of sitemap.xml.
+ * Inventory pages that share a slug (older designed pages, e.g.
+ * /spinal-decompression-in-north-salt-lake-ut/) win in the route and are NOT affected.
+ */
+export const PSEO_MATRIX_NOINDEX = true;
+
+/** True when `path` ("/slug/" or "/slug") is a generated service×city page. */
+export function isPseoMatrixPath(path: string): boolean {
+  const slug = path.replace(/^\/+/, "").replace(/\/+$/, "");
+  return pagesBySlug.has(slug);
+}
+
 export function getPseoPageBySlug(slug: string): PseoPage | undefined {
   return pagesBySlug.get(slug);
 }
@@ -53,5 +68,6 @@ export function buildPseoMetadata(page: PseoPage): Metadata {
     description,
     alternates: { canonical: canonicalUrl },
     ...socialMetadata({ title, description, url: canonicalUrl }),
+    ...(PSEO_MATRIX_NOINDEX ? { robots: { index: false, follow: true } } : {}),
   };
 }

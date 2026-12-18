@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/constants";
 import { getAllPages, type SiteInventoryPage } from "@/lib/site-content";
-import { pseoPages } from "@/lib/pseo-pages";
+import { isPseoMatrixPath, pseoPages, PSEO_MATRIX_NOINDEX } from "@/lib/pseo-pages";
 import { isNoindexPath } from "@/lib/seo";
 import { withCMS } from "@/lib/cms/safe";
 import { queryPublishedSitemapDocs } from "@/lib/cms/query";
@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const url = page.path === "/" ? `${SITE_URL}/` : `${SITE_URL}${page.path}`;
     entries.set(url, {
       url,
-      lastModified: page.lastModified || new Date(),
+      ...(page.lastModified ? { lastModified: page.lastModified } : {}),
       changeFrequency: changeFrequencyFor(page),
       priority: priorityFor(page),
     });
@@ -41,26 +41,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const page of pseoPages) {
     const url = `${SITE_URL}/${page.slug}/`;
+    // noindex pages don't belong in the sitemap.
+    if (PSEO_MATRIX_NOINDEX) continue;
     if (!entries.has(url)) {
       entries.set(url, {
         url,
-        lastModified: new Date(),
         changeFrequency: "monthly",
         priority: 0.5,
       });
     }
   }
 
-  entries.set(`${SITE_URL}/areas-we-serve/`, {
+  if (!entries.has(`${SITE_URL}/areas-we-serve/`)) entries.set(`${SITE_URL}/areas-we-serve/`, {
     url: `${SITE_URL}/areas-we-serve/`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.7,
   });
 
-  entries.set(`${SITE_URL}/sitemap/`, {
+  if (!entries.has(`${SITE_URL}/sitemap/`)) entries.set(`${SITE_URL}/sitemap/`, {
     url: `${SITE_URL}/sitemap/`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.4,
   });
@@ -74,8 +73,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.delete(url);
       continue;
     }
+    // The generated service×city pages are noindex: never list them, even if the CMS knows them.
+    if (PSEO_MATRIX_NOINDEX && isPseoMatrixPath(url.slice(SITE_URL.length)) && !entries.has(url)) {
+      continue;
+    }
     const existing = entries.get(url);
-    const lastModified = doc.sourceUpdatedAt || doc.updatedAt;
+    // Real content dates only (sourceUpdatedAt, else the published date). Never the CMS row's
+    // updatedAt, which is a bulk-import timestamp, and never "now".
+    const lastModified = doc.sourceUpdatedAt || doc.publishedAt || undefined;
     if (existing) {
       if (lastModified) {
         entries.set(url, { ...existing, lastModified });
@@ -85,7 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Published CMS-only paths (not in the static inventory) still belong in the sitemap.
     entries.set(url, {
       url,
-      lastModified: lastModified || new Date(),
+      ...(lastModified ? { lastModified } : {}),
       changeFrequency: "monthly",
       priority: 0.5,
     });
