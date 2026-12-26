@@ -48,6 +48,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           content="Q02rodYYwkJdIWqyYdOIKDNdJxj4Rl2fqYiTHG9fYGM"
         />
         <Script
+          src="https://news.google.com/swg/js/v1/publisher.js"
+          strategy="afterInteractive"
+        />
+        <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-Z9J49J07HS"
           strategy="afterInteractive"
         />

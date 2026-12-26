@@ -14,6 +14,7 @@ import {
 import { BOOKING_URL } from "@/components/site/nav-data";
 import { locations } from "@/components/site/footer-data";
 import { ArticleRichText } from "@/components/cms/ArticleRichText";
+import { GoogleFavoritesButton } from "@/components/site/GoogleFavoritesButton";
 import { hasRichText } from "@/lib/cms/rich-text";
 import { publishCalendarDay, publishSortTime } from "@/lib/cms/publish-date";
 
@@ -70,6 +71,12 @@ export function BlogPostTemplate({
           inlineImages={inlineBodyImages}
         />
       )}
+
+      <section className="bg-white px-6 pb-2 pt-6 lg:px-8">
+        <div className="mx-auto flex max-w-3xl justify-end">
+          <GoogleFavoritesButton theme="light" className="opacity-80" />
+        </div>
+      </section>
 
       <PostFooter
         author={author}
