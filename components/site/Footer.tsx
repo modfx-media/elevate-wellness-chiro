@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { GoogleFavoritesButton } from "@/components/site/GoogleFavoritesButton";
 import { disclaimerText, legalLinks, locations, socialLinks } from "./footer-data";
 import { BOOKING_URL, toHref } from "./nav-data";
 
@@ -121,7 +122,8 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 py-7 md:flex-row md:items-center md:justify-between">
           <p className="max-w-2xl text-[11px] leading-relaxed text-white/35">{disclaimerText}</p>
-          <div className="flex shrink-0 flex-col items-start gap-1 md:items-end">
+          <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+            <GoogleFavoritesButton theme="dark" className="opacity-90" />
             <p className="text-[12.5px] font-medium text-white/45">
               &copy; {year} Elevate Wellness Chiropractic. All Rights Reserved.
             </p>
