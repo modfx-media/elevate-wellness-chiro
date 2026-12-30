@@ -6,6 +6,8 @@ import { AuthorArchiveTemplate } from "@/components/templates/AuthorArchiveTempl
 import { CMSRoute } from "@/components/cms/CMSRoute";
 import { cmsMetadata } from "@/lib/cms/metadata";
 
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   return getAuthorPages().map((page) => ({ slug: page.slug }));
 }

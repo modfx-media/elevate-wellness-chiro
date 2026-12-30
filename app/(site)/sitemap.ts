@@ -9,7 +9,7 @@ import { toCmsPath, toPublicPath } from "@/lib/cms/paths";
 import { isScheduledInFuture } from "@/lib/cms/publish-date";
 
 
-export const revalidate = 300;
+export const revalidate = 3600;
 function priorityFor(page: SiteInventoryPage): number {
   if (page.pageType === "homepage") return 1;
   if (page.pageType === "service" || page.pageType === "service-location/geo page") return 0.8;

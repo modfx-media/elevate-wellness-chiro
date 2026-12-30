@@ -5,6 +5,8 @@ import { CMSRoute } from "@/components/cms/CMSRoute";
 import { cmsMetadata } from "@/lib/cms/metadata";
 import { AreasWeServeTemplate, areasWeServeCopy } from "@/components/templates/AreasWeServeTemplate";
 
+export const revalidate = 3600;
+
 const TITLE = `${areasWeServeCopy.title} | Elevate Wellness`;
 
 const fallback: Metadata = {

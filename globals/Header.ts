@@ -1,8 +1,10 @@
 import type { GlobalConfig } from "payload";
 import { anyone, authenticated } from "../collections/access";
+import { cmsGlobalHooks } from "../lib/cms/revalidate";
 
 export const Header: GlobalConfig = {
   slug: "header",
+  hooks: cmsGlobalHooks(),
   access: {
     read: anyone,
     update: authenticated,

@@ -1,6 +1,6 @@
 import { getPayload, type Where } from "payload";
 import { stringify } from "qs-esm";
-import { draftMode } from "next/headers";
+import { unstable_cache } from "next/cache";
 import config from "@payload-config";
 import { toCmsPath } from "@/lib/cms/paths";
 import { isScheduledInFuture } from "@/lib/cms/publish-date";
@@ -14,8 +14,17 @@ import type { CmsDoc, RoutedContent } from "@/lib/cms/types";
  */
 const REMOTE_CMS_URL = process.env.CMS_REMOTE_URL?.replace(/\/+$/, "") || null;
 
+/**
+ * Public reads are cached in the Next data cache for an hour and dropped
+ * on demand by the `cms` tags that the Payload hooks call revalidateTag on.
+ */
+const PUBLIC_CACHE_SECONDS = 3600;
+const CMS_TAGS = ["cms", "cms:pages", "cms:posts"];
+
+type CollectionSlug = "pages" | "posts";
+
 type FindArgs = {
-  collection: "pages" | "posts";
+  collection: CollectionSlug;
   where: Where;
   limit?: number;
   depth?: number;
@@ -37,7 +46,7 @@ async function find({ collection, ...args }: FindArgs): Promise<CmsDoc[]> {
       },
       { addQueryPrefix: true },
     );
-    const res = await fetch(`${REMOTE_CMS_URL}/api/${collection}${query}`, { cache: "no-store" });
+    const res = await fetch(`${REMOTE_CMS_URL}/api/${collection}${query}`);
     if (!res.ok) throw new Error(`Remote CMS ${collection} request failed: ${res.status}`);
     const json = (await res.json()) as { docs: CmsDoc[] };
     return json.docs;
@@ -48,77 +57,126 @@ async function find({ collection, ...args }: FindArgs): Promise<CmsDoc[]> {
   return result.docs as CmsDoc[];
 }
 
-async function findByPath(collection: "pages" | "posts", cmsPath: string, draftEnabled: boolean) {
+const PUBLISHED: Where = { _status: { equals: "published" } };
+
+async function findPublishedByPath(collection: CollectionSlug, cmsPath: string): Promise<CmsDoc | null> {
+  const docs = await find({
+    collection,
+    where: { and: [{ path: { equals: cmsPath } }, PUBLISHED] },
+    limit: 1,
+    depth: 2,
+    draft: false,
+    overrideAccess: false,
+  });
+  return docs[0] ?? null;
+}
+
+async function findDraftByPath(collection: CollectionSlug, cmsPath: string): Promise<CmsDoc | null> {
   const docs = await find({
     collection,
     where: { path: { equals: cmsPath } },
     limit: 1,
     depth: 2,
-    draft: draftEnabled,
-    overrideAccess: draftEnabled,
+    draft: true,
+    overrideAccess: true,
   });
   return docs[0] ?? null;
 }
 
-export async function queryRoutedContentByPath(path: string): Promise<RoutedContent | null> {
-  const cmsPath = toCmsPath(path);
-  const draft = await draftMode();
-  const draftEnabled = draft.isEnabled;
+const getCachedPublishedRoutedContent = unstable_cache(
+  async (cmsPath: string): Promise<RoutedContent | null> => {
+    const page = await findPublishedByPath("pages", cmsPath);
+    if (page) return { collection: "pages", doc: page };
 
-  const page = await findByPath("pages", cmsPath, draftEnabled);
+    const post = await findPublishedByPath("posts", cmsPath);
+    if (post) return { collection: "posts", doc: post };
+
+    return null;
+  },
+  ["cms-published-routed-content"],
+  { tags: CMS_TAGS, revalidate: PUBLIC_CACHE_SECONDS },
+);
+
+/** Published page or post for a public path. Scheduled posts stay hidden until their day. */
+export async function queryPublishedRoutedContentByPath(path: string): Promise<RoutedContent | null> {
+  const routed = await getCachedPublishedRoutedContent(toCmsPath(path));
+  if (routed?.collection === "posts" && isScheduledInFuture(routed.doc.publishedAt)) return null;
+  return routed;
+}
+
+/** Draft page or post for preview. Only the draft route calls this; public pages never do. */
+export async function queryDraftRoutedContentByPath(path: string): Promise<RoutedContent | null> {
+  const cmsPath = toCmsPath(path);
+
+  const page = await findDraftByPath("pages", cmsPath);
   if (page) return { collection: "pages", doc: page };
 
-  const post = await findByPath("posts", cmsPath, draftEnabled);
-  if (post) {
-    if (!draftEnabled && isScheduledInFuture(post.publishedAt)) return null;
-    return { collection: "posts", doc: post };
-  }
+  const post = await findDraftByPath("posts", cmsPath);
+  if (post) return { collection: "posts", doc: post };
 
   return null;
 }
 
+const getCachedPublishedSitemapDocs = unstable_cache(
+  async (): Promise<CmsDoc[]> => {
+    const docs: CmsDoc[] = [];
+
+    for (const collection of ["pages", "posts"] as const) {
+      docs.push(
+        ...(await find({
+          collection,
+          where: {
+            and: [
+              PUBLISHED,
+              { path: { exists: true } },
+            ],
+          },
+          limit: 5000,
+          depth: 0,
+          pagination: false,
+          draft: false,
+          overrideAccess: false,
+        })),
+      );
+    }
+
+    return docs;
+  },
+  ["cms-published-sitemap-docs"],
+  { tags: CMS_TAGS, revalidate: PUBLIC_CACHE_SECONDS },
+);
+
 export async function queryPublishedSitemapDocs(): Promise<CmsDoc[]> {
-  const docs: CmsDoc[] = [];
-
-  for (const collection of ["pages", "posts"] as const) {
-    docs.push(
-      ...(await find({
-        collection,
-        where: {
-          and: [
-            { _status: { equals: "published" } },
-            { path: { exists: true } },
-          ],
-        },
-        limit: 5000,
-        depth: 0,
-        pagination: false,
-      })),
-    );
-  }
-
-  return docs;
+  return getCachedPublishedSitemapDocs();
 }
+
+const getCachedPublishedBlogPosts = unstable_cache(
+  async (): Promise<CmsDoc[]> =>
+    find({
+      collection: "posts",
+      where: {
+        and: [
+          PUBLISHED,
+          {
+            or: [
+              { pageType: { equals: "blog post" } },
+              { pageType: { exists: false } },
+            ],
+          },
+        ],
+      },
+      sort: "-publishedAt",
+      limit: 1000,
+      depth: 1,
+      pagination: false,
+      draft: false,
+      overrideAccess: false,
+    }),
+  ["cms-published-blog-posts"],
+  { tags: CMS_TAGS, revalidate: PUBLIC_CACHE_SECONDS },
+);
 
 /** Published posts, newest `publishedAt` first. Drafts are not included. */
 export async function queryPublishedBlogPosts(): Promise<CmsDoc[]> {
-  return find({
-    collection: "posts",
-    where: {
-      and: [
-        { _status: { equals: "published" } },
-        {
-          or: [
-            { pageType: { equals: "blog post" } },
-            { pageType: { exists: false } },
-          ],
-        },
-      ],
-    },
-    sort: "-publishedAt",
-    limit: 1000,
-    depth: 1,
-    pagination: false,
-    draft: false,
-  });
+  return getCachedPublishedBlogPosts();
 }
