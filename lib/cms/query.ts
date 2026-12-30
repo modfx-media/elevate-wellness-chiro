@@ -48,12 +48,18 @@ async function find({ collection, ...args }: FindArgs): Promise<CmsDoc[]> {
     );
     const res = await fetch(`${REMOTE_CMS_URL}/api/${collection}${query}`);
     if (!res.ok) throw new Error(`Remote CMS ${collection} request failed: ${res.status}`);
-    const json = (await res.json()) as { docs: CmsDoc[] };
+    const json = (await res.json()) as { docs?: CmsDoc[] };
+    if (!Array.isArray(json.docs)) {
+      throw new Error(`Remote CMS ${collection} response did not include docs`);
+    }
     return json.docs;
   }
 
   const payload = await getPayload({ config });
   const result = await payload.find({ collection, ...args });
+  if (!Array.isArray(result.docs)) {
+    throw new Error(`CMS ${collection} query did not return docs`);
+  }
   return result.docs as CmsDoc[];
 }
 

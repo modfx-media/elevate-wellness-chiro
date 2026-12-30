@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { withCMS } from "@/lib/cms/safe";
+import { unstable_rethrow } from "next/navigation";
+import { serveUncachedFallback } from "@/lib/cms/safe";
 import { queryPublishedRoutedContentByPath } from "@/lib/cms/query";
 import { cmsDocToInventoryPage } from "@/lib/cms/to-inventory";
 import { buildMetadata } from "@/lib/site-metadata";
@@ -32,10 +33,20 @@ export function cmsDocMetadata(doc: CmsDoc): Metadata {
   };
 }
 
-export async function cmsMetadata(path: string, fallback: Metadata): Promise<Metadata> {
-  return withCMS(async () => {
+export async function cmsMetadata(
+  path: string,
+  fallback: Metadata,
+  options?: { cmsOnly?: boolean },
+): Promise<Metadata> {
+  try {
     const routed = await queryPublishedRoutedContentByPath(path);
     if (!routed) return fallback;
     return cmsDocMetadata(routed.doc);
-  }, fallback);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[cms]", error);
+    // A CMS-only slug must not cache 404 metadata when the lookup itself failed.
+    if (options?.cmsOnly) throw error;
+    return serveUncachedFallback(fallback);
+  }
 }
