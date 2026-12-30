@@ -93,6 +93,7 @@ async function main() {
         data,
         draft: true,
         overrideAccess: true,
+        context: { disableRevalidate: true },
       });
       continue;
     }
@@ -102,6 +103,7 @@ async function main() {
       data,
       draft: true,
       overrideAccess: true,
+      context: { disableRevalidate: true },
     });
   }
 
@@ -111,6 +113,7 @@ async function main() {
       data: { ...data, _status: "draft" as const },
       draft: true,
       overrideAccess: true,
+      context: { disableRevalidate: true },
     });
   }
 

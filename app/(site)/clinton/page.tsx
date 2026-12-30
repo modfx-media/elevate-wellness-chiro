@@ -6,6 +6,8 @@ import { HomepageTemplate } from "@/components/templates/HomepageTemplate";
 import { CMSRoute } from "@/components/cms/CMSRoute";
 import { cmsMetadata } from "@/lib/cms/metadata";
 
+export const revalidate = 3600;
+
 function getClintonPage(): SiteInventoryPage {
   const home = getHomepage();
   return {

@@ -1,9 +1,6 @@
-import { draftMode } from "next/headers";
 import type { ReactNode } from "react";
 import { withCMS } from "@/lib/cms/safe";
-import { queryRoutedContentByPath } from "@/lib/cms/query";
-import { getServerURL } from "@/lib/cms/server-url";
-import { LivePreviewListener } from "@/components/cms/LivePreviewListener";
+import { queryPublishedRoutedContentByPath } from "@/lib/cms/query";
 import { RenderRoutedContent } from "@/components/cms/RenderRoutedContent";
 
 export async function CMSRoute({
@@ -13,17 +10,9 @@ export async function CMSRoute({
   path: string;
   children: ReactNode;
 }) {
-  const [routed, draft] = await Promise.all([
-    withCMS(() => queryRoutedContentByPath(path), null),
-    draftMode(),
-  ]);
+  const routed = await withCMS(() => queryPublishedRoutedContentByPath(path), null);
 
   if (!routed) return children;
 
-  return (
-    <>
-      {draft.isEnabled ? <LivePreviewListener serverURL={getServerURL()} /> : null}
-      <RenderRoutedContent doc={routed.doc} collection={routed.collection} />
-    </>
-  );
+  return <RenderRoutedContent doc={routed.doc} collection={routed.collection} />;
 }

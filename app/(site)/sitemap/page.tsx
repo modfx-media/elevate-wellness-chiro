@@ -5,6 +5,8 @@ import { CMSRoute } from "@/components/cms/CMSRoute";
 import { cmsMetadata } from "@/lib/cms/metadata";
 import { HtmlSitemapTemplate, htmlSitemapCopy } from "@/components/templates/HtmlSitemapTemplate";
 
+export const revalidate = 3600;
+
 const fallback: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: htmlSitemapCopy.title,

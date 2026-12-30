@@ -2,9 +2,11 @@ import type { CollectionConfig } from "payload";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { authenticated, authenticatedOrPublished } from "./access";
 import { draftVersions, migratedContentFields, previewAdmin, routingFields } from "./contentFields";
+import { cmsCollectionHooks } from "../lib/cms/revalidate";
 
 export const Posts: CollectionConfig = {
   slug: "posts",
+  hooks: cmsCollectionHooks("posts"),
   access: {
     create: authenticated,
     delete: authenticated,

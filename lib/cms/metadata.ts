@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { withCMS } from "@/lib/cms/safe";
-import { queryRoutedContentByPath } from "@/lib/cms/query";
+import { queryPublishedRoutedContentByPath } from "@/lib/cms/query";
 import { cmsDocToInventoryPage } from "@/lib/cms/to-inventory";
 import { buildMetadata } from "@/lib/site-metadata";
 import { SITE_URL } from "@/lib/constants";
@@ -8,7 +8,7 @@ import { socialMetadata } from "@/lib/seo";
 import { toPublicPath } from "@/lib/cms/paths";
 import type { CmsDoc } from "@/lib/cms/types";
 
-function metadataFromDoc(doc: CmsDoc): Metadata {
+export function cmsDocMetadata(doc: CmsDoc): Metadata {
   const page = cmsDocToInventoryPage(doc);
   const base = buildMetadata(page);
   const canonical = doc.canonicalUrl || `${SITE_URL}${toPublicPath(doc.path || "/")}`;
@@ -34,8 +34,8 @@ function metadataFromDoc(doc: CmsDoc): Metadata {
 
 export async function cmsMetadata(path: string, fallback: Metadata): Promise<Metadata> {
   return withCMS(async () => {
-    const routed = await queryRoutedContentByPath(path);
+    const routed = await queryPublishedRoutedContentByPath(path);
     if (!routed) return fallback;
-    return metadataFromDoc(routed.doc);
+    return cmsDocMetadata(routed.doc);
   }, fallback);
 }

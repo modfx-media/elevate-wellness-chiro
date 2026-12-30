@@ -2,12 +2,14 @@ import type { CollectionConfig } from "payload";
 import path from "path";
 import { fileURLToPath } from "url";
 import { anyone, authenticated } from "./access";
+import { cmsCollectionHooks } from "../lib/cms/revalidate";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
 export const Media: CollectionConfig = {
   slug: "media",
+  hooks: cmsCollectionHooks("media"),
   access: {
     create: authenticated,
     delete: authenticated,

@@ -124,23 +124,19 @@ export async function withCMS\<T\>(fn: () \=\> Promise\<T\>, *fallback*: T): Pro
 
 Overlay pattern (designed UI is \`children\`):
 
-\`\`\`tsx  
-export async function CMSRoute({ *path*, *children* }) {  
-  const \[routed, draft\] \= await Promise.all(\[  
-    queryRoutedContentByPath(path),  
-    draftMode(),  
-  \])  
-  if (\!routed) return children  
-  return (  
-    \<\>  
-      {draft.isEnabled && \<LivePreviewListener /\>}  
-      \<RenderRoutedContent *doc*\={routed.doc} /\>  
-    \</\>  
-  )  
-}  
+\`\`\`tsx
+export async function CMSRoute({ path, children }) {
+  const routed = await withCMS(() => queryPublishedRoutedContentByPath(path), null)
+  if (!routed) return children
+  return <RenderRoutedContent doc={routed.doc} />
+}
 \`\`\`
 
-Queries: \`draft\` \+ \`overrideAccess\` only when \`draftMode().isEnabled\`. Public visitors see published docs only.
+Public reads are published-only (\`_status: published\`, \`overrideAccess: false\`) and wrapped in \`unstable_cache\` (\`revalidate: 3600\`, tags \`cms\`, \`cms:pages\`, \`cms:posts\`). Public pages never call \`draftMode()\`, so they stay static/ISR.
+
+Drafts render in \`app/(site)/next/draft/[[...path]]/page.tsx\` (dynamic). \`middleware.ts\` rewrites requests that carry the \`__prerender_bypass\` cookie to that route, unless the URL has \`cms_draft=off\`. When no draft exists, the route redirects to \`<path>?cms_draft=off\`.
+
+Content hooks (\`lib/cms/revalidate.ts\`) call \`revalidateTag("cms", "max")\` and \`revalidatePath\` for the current and previous path on every content collection, and \`revalidatePath("/", "layout")\` on globals.
 
 \`generateMetadata\` uses CMS meta when a published doc exists, otherwise the existing hardcoded \`Metadata\`.
 
