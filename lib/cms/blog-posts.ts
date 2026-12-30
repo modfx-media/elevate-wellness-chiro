@@ -8,7 +8,7 @@ import type { CmsDoc } from "@/lib/cms/types";
  * Published CMS posts join the designed list. Same slug, path, or title keeps
  * one card. A future `publishedAt` stays off the list until that calendar day.
  * Hardcoded posts stay when the CMS query fails (the caller passes them as the
- * `withCMS` fallback).
+ * `withCMS` fallback for that uncached request only).
  */
 export function mergePublishedBlogPosts(
   hardcoded: SiteInventoryPage[],

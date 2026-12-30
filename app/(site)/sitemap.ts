@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { SITE_URL } from "@/lib/constants";
 import { getAllPages, type SiteInventoryPage } from "@/lib/site-content";
 import { isPseoMatrixPath, pseoPages, PSEO_MATRIX_NOINDEX } from "@/lib/pseo-pages";
 import { isNoindexPath } from "@/lib/seo";
-import { withCMS } from "@/lib/cms/safe";
+import { isNextProductionBuild } from "@/lib/cms/safe";
 import { queryPublishedSitemapDocs } from "@/lib/cms/query";
 import { toCmsPath, toPublicPath } from "@/lib/cms/paths";
 import { isScheduledInFuture } from "@/lib/cms/publish-date";
+import type { CmsDoc } from "@/lib/cms/types";
 
 
 export const revalidate = 3600;
@@ -64,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.4,
   });
 
-  const cmsDocs = await withCMS(() => queryPublishedSitemapDocs(), []);
+  const cmsDocs = await readSitemapCmsDocs();
   for (const doc of cmsDocs) {
     if (!doc.path) continue;
     if (doc.pageType === "blog post" && isScheduledInFuture(doc.publishedAt)) continue;
@@ -97,4 +99,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   return Array.from(entries.values());
+}
+
+/**
+ * Strict CMS read: a runtime failure throws so Next keeps the previous
+ * sitemap instead of caching one that dropped CMS URLs or exclusion rules.
+ * Build-time failure may fall back to the designed/static URL list.
+ */
+async function readSitemapCmsDocs(): Promise<CmsDoc[]> {
+  try {
+    return await queryPublishedSitemapDocs();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[cms]", error);
+    if (isNextProductionBuild()) return [];
+    throw error;
+  }
 }

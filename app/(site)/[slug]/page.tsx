@@ -33,7 +33,9 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
         };
       })();
 
-  const metadata = await cmsMetadata(`/${slug}`, fallback);
+  const metadata = await cmsMetadata(`/${slug}`, fallback, {
+    cmsOnly: !page && !getPseoPageBySlug(slug),
+  });
 
   // Generated service×city pages: noindex, follow (head metadata only, nothing visible changes).
   // A designed inventory page with the same slug is rendered by the route, so it keeps its own robots.
@@ -67,7 +69,7 @@ export default async function FlatPage(props: PageProps<"/[slug]">) {
   // whose root slug is not already a page in the site (for example
   // /pediatric-chiropractic-in-clinton-utah).
   return (
-    <CMSRoute path={`/${slug}`}>
+    <CMSRoute path={`/${slug}`} cmsOnly>
       <CmsSlugMiss />
     </CMSRoute>
   );
