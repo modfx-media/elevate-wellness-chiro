@@ -4,6 +4,11 @@ import { SITE_URL, toSitePath } from "@/lib/constants";
 import type { SiteInventoryPage } from "@/lib/site-content";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
+  ClarityDisclosureSection,
+  bodyHasClarityDisclosure,
+  isPrivacyPolicyPage,
+} from "@/components/legal/ClarityDisclosureSection";
+import {
   parseServiceBody,
   promoteIntroHeadings,
   type BodyBlock,
@@ -19,7 +24,11 @@ export function LegalTemplate({ page }: { page: SiteInventoryPage }) {
     <main className="flex flex-1 flex-col bg-white">
       <LegalJsonLd page={page} displayTitle={displayTitle} />
       <HeroBand title={displayTitle} lastModified={page.lastModified} />
-      <ArticleBody intro={parsed.intro} sections={parsed.sections} />
+      <ArticleBody
+        intro={parsed.intro}
+        sections={parsed.sections}
+        appendClarity={isPrivacyPolicyPage(page) && !bodyHasClarityDisclosure(page.bodyCopy)}
+      />
     </main>
   );
 }
@@ -85,9 +94,11 @@ function HeroBand({
 function ArticleBody({
   intro,
   sections,
+  appendClarity = false,
 }: {
   intro: BodyBlock[];
   sections: ServiceSection[];
+  appendClarity?: boolean;
 }) {
   return (
     <article className="bg-white px-6 pb-20 pt-10 lg:px-8 lg:pb-24 lg:pt-14">
@@ -115,6 +126,7 @@ function ArticleBody({
             </div>
           </section>
         ))}
+        {appendClarity ? <ClarityDisclosureSection /> : null}
       </div>
     </article>
   );
