@@ -4,6 +4,13 @@ import { mergePublishedBlogPosts } from "../lib/cms/blog-posts";
 import { cmsDocToInventoryPage } from "../lib/cms/to-inventory";
 import { uploadPublicUrl } from "../lib/cms/media-url";
 import {
+  cmsPathLookupValues,
+  isUrlSlug,
+  normalizeRoutingData,
+  slugFromCmsPath,
+  toCmsPath,
+} from "../lib/cms/paths";
+import {
   formatPublishDate,
   isScheduledInFuture,
   publishCalendarDay,
@@ -23,6 +30,25 @@ assert.equal(isScheduledInFuture("2026-10-04T16:00:00.000Z", NOW), false);
 assert.equal(isScheduledInFuture("2026-10-19T16:00:00.000Z", NOW), true);
 assert.equal(isScheduledInFuture("2026-10-11T00:00:00.000Z", NOW), true);
 assert.equal(isScheduledInFuture(null, NOW), false);
+
+assert.equal(toCmsPath("preparing-for-labor-with-prenatal-chiropractor"), "/preparing-for-labor-with-prenatal-chiropractor");
+assert.deepEqual(cmsPathLookupValues("/migraines-vs-neck-related-headaches"), [
+  "/migraines-vs-neck-related-headaches",
+  "migraines-vs-neck-related-headaches",
+]);
+assert.equal(isUrlSlug("Migraines Vs. Neck-Related Headaches: When Chiropractic May Help"), false);
+assert.equal(isUrlSlug("migraines-vs-neck-related-headaches"), true);
+assert.equal(slugFromCmsPath("preparing-for-labor-with-prenatal-chiropractor"), "preparing-for-labor-with-prenatal-chiropractor");
+assert.deepEqual(
+  normalizeRoutingData({
+    path: "preparing-for-labor-with-prenatal-chiropractor",
+    slug: "Preparing for Labor with a Prenatal Chiropractor in Bountiful",
+  }),
+  {
+    path: "/preparing-for-labor-with-prenatal-chiropractor",
+    slug: "preparing-for-labor-with-prenatal-chiropractor",
+  },
+);
 
 assert.equal(uploadPublicUrl({ url: "/media/photo.jpg", alt: "A" }), null);
 assert.equal(uploadPublicUrl({ url: "/api/media/file/photo.jpg" }), null);
@@ -83,7 +109,7 @@ const future: CmsDoc = {
   slug: "future-wellness-note",
   path: "/future-wellness-note",
   pageType: "blog post",
-  publishedAt: "2026-10-19T16:00:00.000Z",
+  publishedAt: "2027-01-19T16:00:00.000Z",
   meta: { image: { url: blob, alt: "Future" } },
 };
 
@@ -104,5 +130,21 @@ const withImage: CmsDoc = {
 const imaged = cmsDocToInventoryPage(withImage, { collection: "posts" });
 assert.equal(imaged.openGraph?.image, blob);
 assert.equal(imaged.images[0]?.src, blob);
+
+const unslashPath: CmsDoc = {
+  id: 19,
+  title: "Preparing for Labor with a Prenatal Chiropractor in Bountiful",
+  slug: "Preparing for Labor with a Prenatal Chiropractor in Bountiful",
+  path: "preparing-for-labor-with-prenatal-chiropractor",
+  pageType: "blog post",
+  publishedAt: "2026-12-28T09:00:00.000Z",
+  meta: { title: "How Prenatal Chiropractic Can Support Labor Prep", image: null },
+};
+const labor = cmsDocToInventoryPage(unslashPath, { collection: "posts" });
+assert.equal(labor.path, "/preparing-for-labor-with-prenatal-chiropractor/");
+assert.equal(labor.slug, "preparing-for-labor-with-prenatal-chiropractor");
+const laborMerged = mergePublishedBlogPosts(inventory, [unslashPath]);
+const laborCard = laborMerged.find((post) => post.path === "/preparing-for-labor-with-prenatal-chiropractor/");
+assert.equal(laborCard?.slug, "preparing-for-labor-with-prenatal-chiropractor");
 
 console.log("blog display checks passed");

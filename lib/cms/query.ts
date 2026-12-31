@@ -2,7 +2,7 @@ import { getPayload, type Where } from "payload";
 import { stringify } from "qs-esm";
 import { unstable_cache } from "next/cache";
 import config from "@payload-config";
-import { toCmsPath } from "@/lib/cms/paths";
+import { cmsPathLookupValues, toCmsPath } from "@/lib/cms/paths";
 import { isScheduledInFuture } from "@/lib/cms/publish-date";
 import type { CmsDoc, RoutedContent } from "@/lib/cms/types";
 
@@ -65,28 +65,39 @@ async function find({ collection, ...args }: FindArgs): Promise<CmsDoc[]> {
 
 const PUBLISHED: Where = { _status: { equals: "published" } };
 
+function pathLookupWhere(cmsPath: string): Where {
+  const values = cmsPathLookupValues(cmsPath);
+  if (values.length === 1) return { path: { equals: values[0] } };
+  return { or: values.map((value) => ({ path: { equals: value } })) };
+}
+
 async function findPublishedByPath(collection: CollectionSlug, cmsPath: string): Promise<CmsDoc | null> {
   const docs = await find({
     collection,
-    where: { and: [{ path: { equals: cmsPath } }, PUBLISHED] },
-    limit: 1,
+    where: { and: [pathLookupWhere(cmsPath), PUBLISHED] },
+    limit: 2,
     depth: 2,
     draft: false,
     overrideAccess: false,
   });
-  return docs[0] ?? null;
+  return pickPathMatch(docs, cmsPath);
 }
 
 async function findDraftByPath(collection: CollectionSlug, cmsPath: string): Promise<CmsDoc | null> {
   const docs = await find({
     collection,
-    where: { path: { equals: cmsPath } },
-    limit: 1,
+    where: pathLookupWhere(cmsPath),
+    limit: 2,
     depth: 2,
     draft: true,
     overrideAccess: true,
   });
-  return docs[0] ?? null;
+  return pickPathMatch(docs, cmsPath);
+}
+
+function pickPathMatch(docs: CmsDoc[], cmsPath: string): CmsDoc | null {
+  const canonical = toCmsPath(cmsPath);
+  return docs.find((doc) => toCmsPath(doc.path || "") === canonical) ?? docs[0] ?? null;
 }
 
 const getCachedPublishedRoutedContent = unstable_cache(
@@ -99,7 +110,7 @@ const getCachedPublishedRoutedContent = unstable_cache(
 
     return null;
   },
-  ["cms-published-routed-content"],
+  ["cms-published-routed-content-v2"],
   { tags: CMS_TAGS, revalidate: PUBLIC_CACHE_SECONDS },
 );
 

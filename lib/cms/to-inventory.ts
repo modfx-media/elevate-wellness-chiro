@@ -1,7 +1,7 @@
 import { getBlogPosts, type SiteInventoryPage } from "@/lib/site-content";
 import { SITE_URL } from "@/lib/constants";
 import { uploadPublicUrl } from "@/lib/cms/media-url";
-import { toPublicPath } from "@/lib/cms/paths";
+import { isUrlSlug, toPublicPath } from "@/lib/cms/paths";
 import { publishCalendarDay } from "@/lib/cms/publish-date";
 import type { CmsDoc } from "@/lib/cms/types";
 
@@ -26,6 +26,11 @@ function asPageType(
   }
   if (collection === "posts") return "blog post";
   return "utility page";
+}
+
+function publicSlug(slug: string | null | undefined, publicPath: string): string {
+  if (isUrlSlug(slug)) return slug as string;
+  return publicPath.replace(/^\/|\/$/g, "") || slug || "home";
 }
 
 export function normalizePostTitle(value: string | null | undefined): string {
@@ -101,7 +106,7 @@ export function cmsDocToInventoryPage(
     path: publicPath,
     httpStatus: 200,
     sourceSitemap: "",
-    slug: doc.slug || publicPath.replace(/^\/|\/$/g, "") || "home",
+    slug: publicSlug(doc.slug, publicPath),
     pageType: asPageType(doc.pageType, options?.collection),
     title,
     metaTitle,

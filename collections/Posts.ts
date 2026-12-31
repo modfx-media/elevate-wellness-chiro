@@ -3,10 +3,16 @@ import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { authenticated, authenticatedOrPublished } from "./access";
 import { draftVersions, migratedContentFields, previewAdmin, routingFields } from "./contentFields";
 import { cmsCollectionHooks } from "../lib/cms/revalidate";
+import { normalizeRoutingData } from "../lib/cms/paths";
 
 export const Posts: CollectionConfig = {
   slug: "posts",
-  hooks: cmsCollectionHooks("posts"),
+  hooks: {
+    ...cmsCollectionHooks("posts"),
+    beforeValidate: [
+      ({ data }) => (data ? normalizeRoutingData(data) : data),
+    ],
+  },
   access: {
     create: authenticated,
     delete: authenticated,
