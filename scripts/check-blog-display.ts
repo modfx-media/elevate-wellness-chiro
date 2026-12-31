@@ -146,5 +146,23 @@ assert.equal(labor.slug, "preparing-for-labor-with-prenatal-chiropractor");
 const laborMerged = mergePublishedBlogPosts(inventory, [unslashPath]);
 const laborCard = laborMerged.find((post) => post.path === "/preparing-for-labor-with-prenatal-chiropractor/");
 assert.equal(laborCard?.slug, "preparing-for-labor-with-prenatal-chiropractor");
+assert.equal(labor.openGraph?.image, "/images/inventory/2026-05-getty-images-kz78HL-P9no-unsplash.jpg");
+assert.equal(labor.images[0]?.src, "/images/inventory/2026-05-getty-images-kz78HL-P9no-unsplash.jpg");
+
+const massageBlob =
+  "https://nuu2gh31xkuvnsgp.public.blob.vercel-storage.com/d547441e-1d56-4dc6-9796-962a5f03556e/brooke-cagle-zrYDYZh_DXI-unsplash.jpg";
+const morning: CmsDoc = {
+  id: 14,
+  title: "Beyond Morning Sickness: Prenatal Chiropractic Support in Bountiful",
+  slug: "beyond-morning-sickness-prenatal-chiropractic-support",
+  path: "/beyond-morning-sickness-prenatal-chiropractic-support",
+  pageType: "blog post",
+  publishedAt: "2026-11-30T09:00:00.000Z",
+  meta: { image: { url: massageBlob, alt: "Prenatal Chiropractic" } },
+};
+const morningPage = cmsDocToInventoryPage(morning, { collection: "posts" });
+assert.equal(morningPage.openGraph?.image, "/images/inventory/2023-01-pregnancy.jpg");
+assert.equal(morningPage.images[0]?.src, "/images/inventory/2023-01-pregnancy.jpg");
+assert.notEqual(morningPage.openGraph?.image, labor.openGraph?.image);
 
 console.log("blog display checks passed");
